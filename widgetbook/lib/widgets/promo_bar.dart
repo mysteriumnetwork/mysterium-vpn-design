@@ -17,10 +17,12 @@ Widget buildPromoBar(BuildContext context) {
   );
   final hasIcon = context.knobs.boolean(label: 'Show leading icon', initialValue: true);
   final tappable = context.knobs.boolean(label: 'Tappable', initialValue: true);
+  final loading = context.knobs.boolean(label: 'Loading');
   final isInline = variant == PromoBarVariant.inline;
   final bar = PromoBar(
     variant: variant,
     text: text,
+    loading: loading,
     onTap: tappable ? () {} : null,
     icon: hasIcon ? Icon(isInline ? UntitledUI.calendar_plus_02 : UntitledUI.stars_01) : null,
   );

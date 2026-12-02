@@ -21,7 +21,8 @@ enum PromoBarVariant {
 /// [variant] picks the look: [PromoBarVariant.standalone] for a page-level
 /// announcement, [PromoBarVariant.inline] for an offer attached to a card.
 /// When [onTap] is null the trailing chevron is hidden and the banner is
-/// non-interactive.
+/// non-interactive. While [loading], a spinner takes the chevron's place and
+/// taps are ignored.
 ///
 /// ```dart
 /// SettingsCard(
@@ -43,6 +44,7 @@ class PromoBar extends StatelessWidget {
     this.icon,
     this.actionIcon,
     this.variant = PromoBarVariant.standalone,
+    this.loading = false,
     super.key,
   });
 
@@ -64,6 +66,10 @@ class PromoBar extends StatelessWidget {
 
   /// Visual style. Defaults to [PromoBarVariant.standalone].
   final PromoBarVariant variant;
+
+  /// Shows a spinner in the trailing slot and ignores taps, for the wait
+  /// that follows [onTap]. The bar keeps its size and colours.
+  final bool loading;
 
   _PromoBarStyle _style(BuildContext context) {
     final theme = Theme.of(context);
@@ -107,7 +113,7 @@ class PromoBar extends StatelessWidget {
     final theme = Theme.of(context);
     final style = _style(context);
     return RawMaterialButton(
-      onPressed: onTap,
+      onPressed: loading ? null : onTap,
       visualDensity: style.density,
       elevation: 0,
       // 4/4/8 are the Material defaults the standalone bar has always had.
@@ -137,7 +143,12 @@ class PromoBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (onTap != null)
+            if (loading)
+              SizedBox.square(
+                dimension: 24,
+                child: Center(child: LoadingIndicator(color: style.actionTheme.color, size: 16)),
+              )
+            else if (onTap != null)
               IconButton(
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,

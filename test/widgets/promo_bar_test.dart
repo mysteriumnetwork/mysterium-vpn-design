@@ -273,4 +273,75 @@ void main() {
       expect(tester.getSize(find.byType(PromoBar)).height, 40);
     });
   });
+
+  group('PromoBar loading', () {
+    for (final variant in PromoBarVariant.values) {
+      testWidgets('the ${variant.name} bar swaps its chevron for a spinner and ignores taps', (
+        tester,
+      ) async {
+        var taps = 0;
+        await pumpWidget(
+          tester,
+          PromoBar(variant: variant, text: 'Promo', loading: true, onTap: () => taps++),
+        );
+
+        expect(find.byType(LoadingIndicator), findsOneWidget);
+        expect(find.byType(IconButton), findsNothing);
+        expect(tester.widget<RawMaterialButton>(find.byType(RawMaterialButton)).onPressed, isNull);
+
+        await tester.tap(find.text('Promo'), warnIfMissed: false);
+        await tester.tap(find.byType(LoadingIndicator), warnIfMissed: false);
+        expect(taps, 0);
+      });
+    }
+
+    testWidgets('is off by default', (tester) async {
+      await pumpWidget(tester, PromoBar(text: 'Promo', onTap: () {}));
+
+      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(IconButton), findsOneWidget);
+    });
+
+    testWidgets('shows the spinner on a bar with no tap handler too', (tester) async {
+      await pumpWidget(tester, const PromoBar(text: 'Promo', loading: true));
+
+      expect(find.byType(LoadingIndicator), findsOneWidget);
+    });
+
+    // A bar that resized or recoloured would make the card around it jump.
+    testWidgets('the spinner takes the chevron slot and colour, and the bar keeps its size', (
+      tester,
+    ) async {
+      Widget bar({required bool loading}) => Center(
+        child: SizedBox(
+          width: 343,
+          child: PromoBar(
+            variant: PromoBarVariant.inline,
+            icon: const Icon(UntitledUI.calendar_plus_02),
+            text: 'Promo',
+            loading: loading,
+            onTap: () {},
+          ),
+        ),
+      );
+
+      await pumpWidget(tester, bar(loading: false));
+      final idle = tester.getRect(find.byType(PromoBar));
+      final chevronSlot = tester.getRect(find.byType(IconButton));
+      final fill = _fill(tester);
+
+      await pumpWidget(tester, bar(loading: true));
+      final spinner = find.byType(LoadingIndicator);
+      final spinnerSlot = find.ancestor(of: spinner, matching: find.byType(SizedBox)).first;
+
+      expect(tester.getRect(spinnerSlot), chevronSlot);
+      expect(tester.getRect(find.byType(PromoBar)), idle);
+      expect(_fill(tester), fill);
+      expect(tester.widget<LoadingIndicator>(spinner).size, 16);
+      expect(
+        tester.widget<LoadingIndicator>(spinner).color,
+        DesignSystem.lightTheme.palette.iconSecondary,
+      );
+    });
+  });
 }
