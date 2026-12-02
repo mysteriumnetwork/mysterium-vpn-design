@@ -234,6 +234,44 @@ Widget buildSettingsCardGroup(BuildContext context) => _scaffold(
   ),
 );
 
+@UseCase(name: 'Promo banner', type: SettingsCard)
+Widget buildSettingsCardPromoBanner(BuildContext context) {
+  final text = context.knobs.string(
+    label: 'Banner text',
+    initialValue: r'Extend your plan by 7 days for $4.99',
+  );
+  // Without the row below, the banner ends the group and takes its rounding.
+  final hasRowBelow = context.knobs.boolean(label: 'Row below', initialValue: true);
+
+  return _scaffold(
+    context,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SettingsCard(title: 'daniel.thomson@gmail.com', position: SettingsCardPosition.top),
+        SettingsCard(
+          title: 'Basic 1-Year Plan',
+          subtitle: 'Renews on 25 May, 2027',
+          position: hasRowBelow ? SettingsCardPosition.middle : SettingsCardPosition.bottom,
+          trailing: const _TextButtonTrailing(label: 'Manage'),
+          banner: PromoBar(
+            variant: PromoBarVariant.inline,
+            icon: const Icon(UntitledUI.calendar_plus_02),
+            text: text,
+            onTap: () {},
+          ),
+        ),
+        if (hasRowBelow)
+          const SettingsCard(
+            title: 'Delete account',
+            position: SettingsCardPosition.bottom,
+            trailing: _TextButtonTrailing(label: 'Delete'),
+          ),
+      ],
+    ),
+  );
+}
+
 // ─── Scaffold ─────────────────────────────────────────────────────────────────
 
 Widget _scaffold(BuildContext context, {required Widget child}) {

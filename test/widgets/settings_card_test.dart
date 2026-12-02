@@ -420,4 +420,171 @@ void main() {
       expect(_plainRowColor(tester), DesignSystem.lightTheme.palette.bgPrimary);
     });
   });
+
+  group('SettingsCard banner', () {
+    const bannerKey = Key('banner');
+    final banner = find.byKey(bannerKey);
+    final shell = find.byType(GroupedCardShell);
+    Finder bannerClip() => find.ancestor(of: banner, matching: find.byType(ClipRRect));
+
+    Widget card({
+      SettingsCardPosition position = SettingsCardPosition.middle,
+      VoidCallback? onTap,
+      VoidCallback? onBannerTap,
+      Widget? footer,
+    }) => Center(
+      child: SizedBox(
+        width: 343,
+        child: SettingsCard(
+          title: 'Basic 1-Year Plan',
+          subtitle: 'Renews on 25 May, 2027',
+          position: position,
+          footer: footer,
+          onTap: onTap,
+          banner: PromoBar(
+            key: bannerKey,
+            variant: PromoBarVariant.inline,
+            text: 'Extend your plan',
+            onTap: onBannerTap,
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('renders no banner by default', (tester) async {
+      // A Column, as in a real group: the row only shrink-wraps under unbounded height.
+      await pumpWidget(tester, const Column(children: [SettingsCard(title: 'Account')]));
+
+      expect(find.byType(PromoBar), findsNothing);
+      expect(tester.getSize(shell).height, 70);
+    });
+
+    testWidgets('spans the card edge to edge, under the padded row', (tester) async {
+      await pumpWidget(tester, card());
+
+      final shellRect = tester.getRect(shell);
+      final bannerRect = tester.getRect(banner);
+      expect(bannerRect.left, shellRect.left);
+      expect(bannerRect.right, shellRect.right);
+      expect(bannerRect.bottom, shellRect.bottom);
+      // The row keeps its own 70 above the 40-tall banner.
+      expect(bannerRect.top - shellRect.top, 70);
+      expect(shellRect.height, 110);
+      expect(tester.getRect(find.text('Basic 1-Year Plan')).bottom, lessThan(bannerRect.top));
+    });
+
+    testWidgets('sits below the footer', (tester) async {
+      await pumpWidget(tester, card(footer: const Text('Footer content')));
+
+      expect(
+        tester.getRect(find.text('Footer content')).bottom,
+        lessThanOrEqualTo(tester.getRect(banner).top),
+      );
+    });
+
+    testWidgets('the group separator is drawn beneath it', (tester) async {
+      await pumpWidget(tester, card());
+
+      final separator = find.descendant(of: shell, matching: find.byType(IgnorePointer)).last;
+      expect(tester.getRect(separator).bottom, tester.getRect(banner).bottom);
+      expect(tester.getSize(separator).height, 1);
+    });
+
+    testWidgets('is clipped to the rounding of the positions that end a group', (tester) async {
+      const expected = {
+        SettingsCardPosition.single: BorderRadius.vertical(bottom: Radius.kS),
+        SettingsCardPosition.bottom: BorderRadius.vertical(bottom: Radius.kS),
+      };
+
+      for (final entry in expected.entries) {
+        await pumpWidget(tester, card(position: entry.key));
+        expect(
+          tester.widget<ClipRRect>(bannerClip()).borderRadius,
+          entry.value,
+          reason: 'banner must not square off the ${entry.key.name} card',
+        );
+      }
+    });
+
+    testWidgets('is left unclipped where the group continues below', (tester) async {
+      for (final position in [SettingsCardPosition.top, SettingsCardPosition.middle]) {
+        await pumpWidget(tester, card(position: position));
+        expect(bannerClip(), findsNothing, reason: position.name);
+      }
+    });
+
+    testWidgets('is left unclipped on the flush desktop row', (tester) async {
+      await pumpWidget(
+        tester,
+        card(position: SettingsCardPosition.bottom),
+        screenType: ScreenType.desktop,
+      );
+
+      expect(bannerClip(), findsNothing);
+      expect(tester.getRect(banner).width, tester.getRect(shell).width);
+    });
+
+    testWidgets('handles its own taps, apart from the row', (tester) async {
+      var rowTaps = 0;
+      var bannerTaps = 0;
+      await pumpWidget(tester, card(onTap: () => rowTaps++, onBannerTap: () => bannerTaps++));
+
+      await tester.tap(banner);
+      expect((rowTaps, bannerTaps), (0, 1));
+
+      await tester.tap(find.text('Basic 1-Year Plan'));
+      expect((rowTaps, bannerTaps), (1, 1));
+    });
+
+    testWidgets('an inert banner does not hand its taps to the row', (tester) async {
+      var rowTaps = 0;
+      await pumpWidget(tester, card(onTap: () => rowTaps++));
+
+      await tester.tap(banner, warnIfMissed: false);
+
+      expect(rowTaps, 0);
+    });
+
+    testWidgets('the row ink stops where the banner starts', (tester) async {
+      await pumpWidget(tester, card(onTap: () {}));
+
+      expect(tester.getRect(_rowInk().first).bottom, tester.getRect(banner).top);
+    });
+
+    testWidgets('stretches any widget to the card width', (tester) async {
+      const stripKey = Key('strip');
+      await pumpWidget(
+        tester,
+        const Center(
+          child: SizedBox(
+            width: 343,
+            child: SettingsCard(
+              title: 'Account',
+              banner: SizedBox(key: stripKey, height: 20),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byKey(stripKey)), const Size(343, 20));
+    });
+
+    testWidgets('a tappable row keeps its ink off the banner corners', (tester) async {
+      await pumpWidget(tester, card(position: SettingsCardPosition.single, onTap: () {}));
+
+      // The shell's own ink is the first one; the banner brings another.
+      expect(
+        tester.widget<InkWell>(_rowInk().first).borderRadius,
+        const BorderRadius.vertical(top: Radius.kS),
+      );
+      expect(_rowColor(tester), DesignSystem.lightTheme.palette.bgPrimary);
+    });
+
+    testWidgets('a read-only row still paints the card surface behind it', (tester) async {
+      await pumpWidget(tester, card(), theme: DesignSystem.darkTheme);
+
+      expect(_plainRowColor(tester), DesignSystem.darkTheme.palette.bgPrimary);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
