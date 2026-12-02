@@ -37,6 +37,10 @@ enum SettingsCardPosition {
 /// background and when [transparent] hands the surface to a caller that is
 /// itself `bgPrimary`. A transparent row on a different surface needs its own
 /// overlay, or the ink will be invisible against it.
+///
+/// Pass [banner] to attach a full-bleed strip to the row's bottom edge. It
+/// ignores [padding], sits above the separator, and on a filled row is clipped
+/// to the corner rounding of [position].
 class GroupedCardShell extends StatelessWidget {
   const GroupedCardShell({
     required this.position,
@@ -44,6 +48,7 @@ class GroupedCardShell extends StatelessWidget {
     required this.padding,
     required this.child,
     this.transparent = false,
+    this.banner,
     this.onTap,
     super.key,
   });
@@ -65,6 +70,11 @@ class GroupedCardShell extends StatelessWidget {
   /// Row content.
   final Widget child;
 
+  /// Optional full-bleed widget attached below [child], edge to edge. It is
+  /// outside [padding] and outside the area [onTap] covers, so it handles its
+  /// own taps — and must bring its own `Material` if it shows ink.
+  final Widget? banner;
+
   /// Called when the row is tapped. When `null` the row is inert and shows no
   /// hover, press or focus feedback.
   final VoidCallback? onTap;
@@ -75,6 +85,14 @@ class GroupedCardShell extends StatelessWidget {
     SettingsCardPosition.middle => BorderRadius.zero,
     SettingsCardPosition.bottom => const BorderRadius.vertical(bottom: Radius.kS),
   };
+
+  /// Corners left to the row once a banner takes over the bottom edge.
+  BorderRadius get _rowRadius => banner == null
+      ? _borderRadius
+      : _borderRadius.copyWith(bottomLeft: Radius.kNone, bottomRight: Radius.kNone);
+
+  BorderRadius get _bannerRadius =>
+      _borderRadius.copyWith(topLeft: Radius.kNone, topRight: Radius.kNone);
 
   bool get _showBottomBorder =>
       position == SettingsCardPosition.top || position == SettingsCardPosition.middle;
@@ -88,6 +106,28 @@ class GroupedCardShell extends StatelessWidget {
       child: Padding(padding: padding, child: child),
     );
 
+    if (onTap != null) {
+      surface = InkWell(
+        onTap: onTap,
+        borderRadius: _rowRadius,
+        overlayColor: WidgetStatePropertyAll(palette.bgPrimaryHover),
+        child: surface,
+      );
+    }
+
+    if (banner case final banner?) {
+      // A flush row has no rounding to protect.
+      final clip = !transparent && _bannerRadius != BorderRadius.zero;
+      surface = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          surface,
+          if (clip) ClipRRect(borderRadius: _bannerRadius, child: banner) else banner,
+        ],
+      );
+    }
+
     // Only interactive rows get a Material. It supplies the ink layer and
     // paints the background so the ink lands above it; a read-only row would
     // carry its elements and implicit animations for feedback it never shows.
@@ -95,12 +135,7 @@ class GroupedCardShell extends StatelessWidget {
       surface = Material(
         color: transparent ? Palette.transparent : palette.bgPrimary,
         borderRadius: _borderRadius,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: _borderRadius,
-          overlayColor: WidgetStatePropertyAll(palette.bgPrimaryHover),
-          child: surface,
-        ),
+        child: surface,
       );
     }
 
@@ -148,6 +183,9 @@ class GroupedCardShell extends StatelessWidget {
 /// Pass [onTap] when the whole row navigates — the row then tints on hover and
 /// while pressed.
 ///
+/// Pass [banner] to attach an edge-to-edge strip under the row, such as an
+/// inline [PromoBar] offering something related to the setting.
+///
 /// ```dart
 /// Column(
 ///   children: [
@@ -180,6 +218,7 @@ class SettingsCard extends StatelessWidget {
     this.badgeType = BadgeType.neutral,
     this.position = SettingsCardPosition.single,
     this.footer,
+    this.banner,
     this.onTap,
     super.key,
   });
@@ -231,6 +270,16 @@ class SettingsCard extends StatelessWidget {
   /// When `null`, nothing is shown.
   final Widget? footer;
 
+  /// Optional full-bleed widget attached to the card's bottom edge, below the
+  /// row and any [footer] — typically a [PromoBar] with
+  /// [PromoBarVariant.inline].
+  ///
+  /// Unlike [footer] it ignores the card's padding and spans the full width.
+  /// The group separator is drawn along its bottom edge, and on mobile it is
+  /// clipped to the rounding of [position]. It is not covered by [onTap], so
+  /// it must handle its own taps and bring its own `Material` if it shows ink.
+  final Widget? banner;
+
   /// Called when the row is tapped. Supplying it also gives the row hover and
   /// press feedback; leave it `null` for rows whose only interaction lives in
   /// [trailing] (a toggle or button).
@@ -261,6 +310,7 @@ class SettingsCard extends StatelessWidget {
       position: position,
       minHeight: 70,
       transparent: isDesktop,
+      banner: banner,
       onTap: onTap,
       padding: isDesktop
           ? EdgeInsets.symmetric(vertical: theme.spacing.md)
