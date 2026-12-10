@@ -9,6 +9,11 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 /// set the correct [position] to form a grouped list with rounded ends and
 /// inner separators.
 ///
+/// The title takes the width it needs, up to half the row, and the value side
+/// gets the rest. An overlong [value] ellipsizes. With a [trailing] action the
+/// value and the action instead scale down together when they cannot fit, so
+/// keep the value short on such rows.
+///
 /// ```dart
 /// Column(
 ///   children: [
@@ -40,7 +45,8 @@ class DetailCard extends StatelessWidget {
   /// Optional icon rendered just before [value] (e.g. an eye-off icon).
   final Widget? valueIcon;
 
-  /// Optional widget rendered after [value] (e.g. a refresh action).
+  /// Optional widget rendered after [value] (e.g. a refresh action). It is
+  /// laid out at its natural width and scaled down if the row is too narrow.
   final Widget? trailing;
 
   /// Controls which corners are rounded and whether a bottom separator is
@@ -51,46 +57,53 @@ class DetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.palette;
-    return GroupedCardShell(
-      position: position,
-      minHeight: 48,
-      padding: EdgeInsets.symmetric(horizontal: theme.spacing.md, vertical: theme.spacing.sm),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        spacing: theme.spacing.s,
-        children: [
+    Widget valueSide = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: theme.spacing.s,
+      children: [
+        ?valueIcon,
+        if (value != null)
           Flexible(
             child: Text(
-              title,
-              style: theme.textStyles.textMd.regular.copyWith(color: palette.textPrimary),
+              value!,
+              style: theme.textStyles.textMd.regular.copyWith(
+                color: valueMuted ? palette.textTertiary : palette.textPrimary,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          // Loose flex so an overlong value ellipsizes instead of overflowing,
-          // while short content keeps hugging the trailing edge.
-          Flexible(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: theme.spacing.s,
-              children: [
-                ?valueIcon,
-                if (value != null)
-                  Flexible(
-                    child: Text(
-                      value!,
-                      style: theme.textStyles.textMd.regular.copyWith(
-                        color: valueMuted ? palette.textTertiary : palette.textPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ?trailing,
-              ],
+        ?trailing,
+      ],
+    );
+    if (trailing != null) {
+      // An action cannot ellipsize, so the whole side shrinks to fit instead.
+      valueSide = FittedBox(fit: BoxFit.scaleDown, child: valueSide);
+    }
+
+    return GroupedCardShell(
+      position: position,
+      minHeight: 48,
+      padding: EdgeInsets.symmetric(horizontal: theme.spacing.md, vertical: theme.spacing.sm),
+      // Flex would cap each side at half the row and waste what a short title leaves.
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          spacing: theme.spacing.s,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+              child: Text(
+                title,
+                style: theme.textStyles.textMd.regular.copyWith(color: palette.textPrimary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Align(alignment: AlignmentDirectional.centerEnd, child: valueSide),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -16,6 +16,8 @@ Widget buildDetailCardSingle(BuildContext context) => Padding(
 @UseCase(name: 'Grouped list', type: DetailCard)
 Widget buildDetailCardGroup(BuildContext context) {
   final theme = Theme.of(context);
+  // A long label on a narrow viewport shows the row scaling to fit.
+  final actionLabel = context.knobs.string(label: 'Action label', initialValue: 'Refresh');
   return Padding(
     padding: const EdgeInsets.all(16),
     child: Column(
@@ -46,7 +48,7 @@ Widget buildDetailCardGroup(BuildContext context) {
               padding: EdgeInsets.zero,
             ),
             leading: const Icon(UntitledUI.refresh_cw_02, size: 20),
-            child: const Text('Refresh'),
+            child: Text(actionLabel),
           ),
         ),
       ],
