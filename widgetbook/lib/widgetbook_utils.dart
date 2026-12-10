@@ -13,6 +13,7 @@ abstract class WidgetbookUtils {
     'arrow_up': UntitledUI.arrow_up,
     'gift_02': UntitledUI.gift_02,
     'check_circle': UntitledUI.check_circle,
+    'clock_stopwatch': UntitledUI.clock_stopwatch,
     'x_close': UntitledUI.x_close,
     'download_01': UntitledUI.download_01,
     'heart': UntitledUI.heart,

@@ -47,6 +47,62 @@ void main() {
       expect(value.overflow, TextOverflow.ellipsis);
     });
 
+    Widget atWidth(double width, Widget card) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: width, child: card),
+    );
+
+    // Each side used to stop at half the row, however short the other was.
+    testWidgets('a short title leaves its room to the value', (tester) async {
+      const value = '2001:db8:85a3::8a2e:370';
+      const card = DetailCard(title: 'IP', value: value);
+
+      await pumpWidget(tester, atWidth(800, card));
+      final natural = tester.getSize(find.text(value)).width;
+
+      await pumpWidget(tester, atWidth(natural + 120, card));
+      expect(tester.getSize(find.text(value)).width, natural);
+    });
+
+    testWidgets('an overlong title stops at half the row', (tester) async {
+      const title = 'A title far too long for this row to show';
+      await pumpWidget(tester, atWidth(300, const DetailCard(title: title, value: 'On')));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.text(title)).width, lessThanOrEqualTo(150));
+    });
+
+    // An action cannot ellipsize, so the value and the action shrink together.
+    testWidgets('a row with an action scales down instead of overflowing', (tester) async {
+      const action = Key('action');
+      const card = DetailCard(
+        title: 'IP pool',
+        value: '128',
+        trailing: SizedBox(key: action, width: 200, height: 20),
+      );
+
+      await pumpWidget(tester, atWidth(800, card));
+      expect(tester.getRect(find.byKey(action)).width, 200);
+
+      await pumpWidget(tester, atWidth(260, card));
+      expect(tester.takeException(), isNull);
+      final shrunk = tester.getRect(find.byKey(action));
+      expect(shrunk.width, lessThan(200));
+      expect(shrunk.right, lessThanOrEqualTo(tester.getRect(find.byType(DetailCard)).right));
+    });
+
+    testWidgets('stays compact when its parent offers more height', (tester) async {
+      for (final trailing in <Widget?>[null, const SizedBox(width: 40, height: 20)]) {
+        await pumpWidget(
+          tester,
+          Center(
+            child: DetailCard(title: 'VPN IP', value: '203.0.113.5', trailing: trailing),
+          ),
+        );
+        expect(tester.getSize(find.byType(DetailCard)).height, 48, reason: 'trailing: $trailing');
+      }
+    });
+
     testWidgets('top and middle positions draw a bottom separator', (tester) async {
       for (final position in SettingsCardPosition.values) {
         await pumpWidget(tester, DetailCard(title: 'Row', value: 'Value', position: position));

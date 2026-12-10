@@ -33,14 +33,37 @@ const _actionPressedAlpha = 0.24;
 /// theme's palette ([Palette.bgModals], [Palette.borderModals], etc.). Drop
 /// shadow is shadow-xs.
 class Snackbar extends StatelessWidget {
-  const Snackbar({required this.message, this.type = SnackbarType.brand, this.action, super.key});
+  const Snackbar({
+    required String this.message,
+    this.type = SnackbarType.brand,
+    this.icon,
+    this.action,
+    super.key,
+  }) : messageSpan = null;
+
+  /// A snackbar whose body is a styled span, for copy that emphasises part of
+  /// itself (e.g. a bold countdown). Spans inherit the body style, so set only
+  /// what differs.
+  const Snackbar.rich({
+    required InlineSpan this.messageSpan,
+    this.type = SnackbarType.brand,
+    this.icon,
+    this.action,
+    super.key,
+  }) : message = null;
 
   /// Body copy rendered to the right of the icon. Wraps to multiple lines
-  /// if the parent's width forces it.
-  final String message;
+  /// if the parent's width forces it. Null when built with [Snackbar.rich].
+  final String? message;
+
+  /// Styled body copy, set by [Snackbar.rich] in place of [message].
+  final InlineSpan? messageSpan;
 
   /// Status the snackbar conveys.
   final SnackbarType type;
+
+  /// Replaces the glyph [type] selects. The badge keeps the type's colours.
+  final IconData? icon;
 
   /// Optional trailing widget (e.g. an [IconButton]) rendered after the message.
   final Widget? action;
@@ -70,12 +93,12 @@ class Snackbar extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(color: _badgeColor(inverse, type), shape: BoxShape.circle),
-              child: Icon(_icon(type), size: 16, color: _iconColor(inverse, type)),
+              child: Icon(icon ?? _icon(type), size: 16, color: _iconColor(inverse, type)),
             ),
             SizedBox(width: theme.spacing.s),
             Expanded(
-              child: Text(
-                message,
+              child: Text.rich(
+                messageSpan ?? TextSpan(text: message),
                 style: theme.textStyles.textSm.regular.copyWith(color: inverse.textSecondary),
               ),
             ),

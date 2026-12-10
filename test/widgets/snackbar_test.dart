@@ -100,6 +100,57 @@ void main() {
       });
     }
 
+    testWidgets('icon overrides the type glyph and keeps its badge colours', (tester) async {
+      await pumpWidget(
+        tester,
+        const Snackbar(
+          message: 'Limit reached',
+          type: SnackbarType.warning,
+          icon: UntitledUI.clock_stopwatch,
+        ),
+      );
+
+      expect(find.byIcon(UntitledUI.alert_triangle), findsNothing);
+      const inverse = PaletteDark();
+      expect(
+        tester.widget<Icon>(find.byIcon(UntitledUI.clock_stopwatch)).color,
+        inverse.iconWarningPrimary,
+      );
+      final badge = tester.widget<Container>(
+        find.ancestor(
+          of: find.byIcon(UntitledUI.clock_stopwatch),
+          matching: find.byType(Container),
+        ),
+      );
+      expect((badge.decoration! as BoxDecoration).color, inverse.bgWarning);
+    });
+
+    testWidgets('rich keeps span styles on top of the body style', (tester) async {
+      await pumpWidget(
+        tester,
+        const Snackbar.rich(
+          messageSpan: TextSpan(
+            children: [
+              TextSpan(text: 'Again in '),
+              TextSpan(
+                text: '12:34',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Again in 12:34', findRichText: true),
+      );
+      final body = DesignSystem.lightTheme.textStyles.textSm.regular;
+      expect(paragraph.text.style?.color, const PaletteDark().textSecondary);
+      expect(paragraph.text.style?.fontSize, body.fontSize);
+      final spans = (paragraph.text as TextSpan).children!.single as TextSpan;
+      expect(spans.children!.last.style?.fontWeight, FontWeight.w600);
+    });
+
     testWidgets('omits action when null', (tester) async {
       await pumpWidget(tester, const Snackbar(message: 'No action'));
       expect(find.byType(IconButton), findsNothing);
