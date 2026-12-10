@@ -91,6 +91,18 @@ void main() {
       expect(shrunk.right, lessThanOrEqualTo(tester.getRect(find.byType(DetailCard)).right));
     });
 
+    testWidgets('stays compact when its parent offers more height', (tester) async {
+      for (final trailing in <Widget?>[null, const SizedBox(width: 40, height: 20)]) {
+        await pumpWidget(
+          tester,
+          Center(
+            child: DetailCard(title: 'VPN IP', value: '203.0.113.5', trailing: trailing),
+          ),
+        );
+        expect(tester.getSize(find.byType(DetailCard)).height, 48, reason: 'trailing: $trailing');
+      }
+    });
+
     testWidgets('top and middle positions draw a bottom separator', (tester) async {
       for (final position in SettingsCardPosition.values) {
         await pumpWidget(tester, DetailCard(title: 'Row', value: 'Value', position: position));

@@ -100,7 +100,12 @@ class DetailCard extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Align(alignment: AlignmentDirectional.centerEnd, child: valueSide),
+              // Without a height factor, Align fills whatever height the parent offers.
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                heightFactor: 1,
+                child: valueSide,
+              ),
             ),
           ],
         ),
